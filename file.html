@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Study Planner — Advanced (single file)</title>
+  <style>
+  /* ===== File: styles (adapted) ===== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f9fafb; color: #111827; line-height: 1.4; }
+  a { color: inherit; text-decoration: none; }
+  button { cursor: pointer; }
+  .container { max-width: 900px; margin: auto; padding: 20px; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  header h1 { font-size: 1.6rem; font-weight: 700; color: #2563eb; }
+  header .actions { display: flex; gap: 10px; }
+  .btn { padding: 6px 12px; border-radius: 8px; border: none; background: #2563eb; color: white; font-size: 14px; transition: background 0.2s; }
+  .btn:hover { background: #1d4ed8; }
+  .btn:disabled { background: #9ca3af; cursor: not-allowed; }
+  .quick-add { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  .quick-add input, .quick-add select, .quick-add textarea { padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+  .quick-add input:focus, .quick-add select:focus { outline: 2px solid #2563eb22; }
+  .task-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .task-item { display: flex; align-items: center; background: white; border-radius: 10px; padding: 10px 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  .task-item:hover { background: #f3f4f6; }
+  .task-item .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .task-item .title { font-weight: 600; }
+  .task-item .meta { font-size: 12px; color: #6b7280; }
+  .task-item .right { margin-left: 12px; display:flex; gap:8px; align-items:center; }
+  .muted { color:#6b7280; font-size:12px }
+
+  /* Detail Box */
+  #detailBox { background: white; border-radius: 12px; padding: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); margin-bottom: 20px; }
+  .progress-bar { background: #e5e7eb; border-radius: 10px; overflow: hidden; height: 10px; margin-top: 10px; }
+  .progress-bar div { height: 100%; background: #2563eb; width: 0%; transition: width 0.3s ease; }
+  footer { margin-top: 20px; font-size: 13px; color: #6b7280; text-align: center; }
+  footer button { font-size: 13px; padding: 4px 8px; }
+
+  /* Feedback */
+  #feedbackSection { margin-top: 24px; }
+  #feedbackForm { background: white; border-radius: 10px; padding: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); display:flex; gap:8px; flex-direction:column; }
+  #feedbackForm textarea { resize:vertical; min-height:70px; }
+  .feedback-list { margin-top:10px; display:flex; flex-direction:column; gap:8px; }
+  .feedback-item { background: #fff; padding:10px; border-radius:8px; box-shadow:0 1px 2px rgba(0,0,0,0.04); font-size:14px }
+  .feedback-meta { font-size:12px; color:#6b7280; margin-top:6px }
+
+  /* small screens */
+  @media (max-width:600px){ header { flex-direction:column; align-items:flex-start; gap:8px } .quick-add{flex-direction:column}} 
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <h1>📚 Study Planner</h1>
+      <div class="actions">
+        <button class="btn" id="notifyPerm">Enable Reminders</button>
+        <button class="btn" id="exportBtn">Export</button>
+        <button class="btn" id="importBtn">Import</button>
+        <input type="file" id="fileInput" style="display:none" accept="application/json">
+      </div>
+    </header>
+
+    <!-- Quick Add -->
+    <div class="quick-add">
+      <input id="qa-title" type="text" placeholder="Task title">
+      <input id="qa-date" type="date">
+      <select id="qa-priority">
+        <option value="high">High 🔴</option>
+        <option value="medium" selected>Medium 🟡</option>
+        <option value="low">Low 🟢</option>
+      </select>
+      <input id="qa-est" type="number" min="0" step="0.5" placeholder="Hours">
+      <button class="btn" id="qa-add">Add Task</button>
+    </div>
+
+    <!-- Task List -->
+    <section>
+      <h2>All Tasks</h2>
+      <div id="taskList" class="task-list"></div>
+      <div id="summary" style="margin-top:8px; font-size:14px; color:#6b7280;"></div>
+    </section>
+
+    <!-- Today's tasks -->
+    <section class="today">
+      <h2>Today’s Tasks</h2>
+      <div id="todayList" class="task-list"></div>
+    </section>
+
+    <!-- Notes -->
+     <section>
+  <h2>Notes</h2>
+  <div id="detailBox">
+    <textarea id="detailText" placeholder="Enter Notes"></textarea>
+  </div>
+</section>
+
+<style>
+  #detailBox textarea {
+    width: 100%;          /* Full width */
+    height: 100px;        /* Bigger textarea */
+    padding: 12px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    resize: vertical;     /* User can resize vertically */
+    box-sizing: border-box;
+  }
+</style>
+
+
+
+
+
+    <!-- Progress -->
+    <section>
+      <h2>Overall Progress</h2>
+      <div class="progress-bar">
+        <div id="overallProgress"></div>
+      </div>
+    </section>
+
+    <!-- Feedback -->
+    <section id="feedbackSection">
+      <h2>Feedback</h2>
+      <div id="feedbackForm">
+        <textarea id="feedbackText" placeholder="Write your feedback here..."></textarea>
+        <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn" id="submitFeedback">Submit Feedback</button></div>
+        <div id="feedbackList" class="feedback-list"></div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+      <p>📚 Stay Organized & Focused!🎯 </p>
+      
+    </footer>
+  </div>
+
+  <script>
+  /* ===== File: app.js (adapted, fixed duplicate bug + feedback) ===== */
+  (function(){
+    const $ = s => document.querySelector(s);
+
+    let tasks = [];
+    let editingId = null;
+    let reminderTimers = {};
+    let feedbacks = [];
+
+    function uid(){return 't_'+Math.random().toString(36).slice(2,9);}    
+    function save(){ localStorage.setItem('study_planner_v2', JSON.stringify(tasks)); render(); scheduleReminders(); }
+    function load(){ const s = localStorage.getItem('study_planner_v2'); tasks = s? JSON.parse(s) : []; }
+
+    function isoDate(d){ const y=d.getFullYear(),m=d.getMonth()+1,p=d.getDate(); return `${y}-${String(m).padStart(2,'0')}-${String(p).padStart(2,'0')}` }
+    function colorFor(priority){ if(priority==='high') return '#ef4444'; if(priority==='medium') return '#f59e0b'; return '#10b981'; }
+    function rgba(hex,alpha){ const c = hex.replace('#',''); const r=parseInt(c.substring(0,2),16), g=parseInt(c.substring(2,4),16), b=parseInt(c.substring(4,6),16); return `rgba(${r},${g},${b},${alpha})`; }
+    function escapeHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+    /* ---------- Rendering ---------- */
+    function render(){ renderList(); renderSummary(); renderToday(); renderProgress(); renderFeedbacks(); }
+
+    function renderList(){ const container = $('#taskList'); if(!container) return; container.innerHTML=''; tasks.sort((a,b)=> (a.order||0) - (b.order||0)); tasks.forEach(t=>{
+        const el = document.createElement('div'); el.className='task-item'; el.draggable=true; el.dataset.id=t.id;
+        el.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;flex:1">
+            <span class="dot" style="background:${colorFor(t.priority)}"></span>
+            <div style="flex:1">
+              <div class="title">${escapeHtml(t.title)}</div>
+              <div class="meta">${t.subject||''} • ${t.date||'no date'} • ${t.est? t.est+'h':''}</div>
+            </div>
+          </div>
+          <div class="right">
+            <button class="btn" data-action="toggle" data-id="${t.id}">${t.done? 'Mark undone':'Mark done'}</button>
+            <button class="btn" data-action="delete" data-id="${t.id}" style="background:transparent;color:#ef4444;border:1px solid #fca5a5">Delete</button>
+          </div>
+        `;
+
+        // Drag & drop handlers (stable and fixed)
+        el.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', t.id); e.currentTarget.classList.add('dragging'); });
+        el.addEventListener('dragend', e => e.currentTarget.classList.remove('dragging'));
+        el.addEventListener('dragover', e => e.preventDefault());
+        el.addEventListener('drop', e => {
+          e.preventDefault();
+          const draggedId = e.dataTransfer.getData('text/plain');
+          if(!draggedId || draggedId === t.id) return;
+          const draggedIndex = tasks.findIndex(x=>x.id===draggedId);
+          const targetIndex = tasks.findIndex(x=>x.id===t.id);
+          if(draggedIndex === -1 || targetIndex === -1) return;
+          const [moved] = tasks.splice(draggedIndex,1);
+          tasks.splice(targetIndex,0,moved);
+          tasks.forEach((x,i)=>x.order=i);
+          save();
+        });
+
+        // Click on item shows details
+        el.addEventListener('click', (ev)=>{
+          // prevent clicking from triggering when clicking a button inside
+          if(ev.target.closest('button')) return;
+          openDetails(t.id);
+        });
+
+        container.appendChild(el);
+    }); }
+
+    function renderSummary(){ const total = tasks.length; const done = tasks.filter(t=>t.done).length; const el = $('#summary'); if(el) el.textContent = `${done}/${total} done`; }
+
+    function renderToday(){ const today = isoDate(new Date()); const list = $('#todayList'); if(!list) return; list.innerHTML=''; tasks.filter(t=>t.date===today).forEach(t=>{
+      const el = document.createElement('div'); el.className='task-item';
+      el.innerHTML = `<div style="flex:1"><div class="title">${escapeHtml(t.title)}</div><div class="meta">${t.subject||''} • ${t.est? t.est+'h':''}</div></div>
+        <div class="right"><button class="btn" data-action="toggle" data-id="${t.id}">${t.done? 'Mark undone':'Mark done'}</button></div>`;
+      list.appendChild(el);
+    }); }
+
+    function renderProgress(){ const total = tasks.length; const el = $('#overallProgress'); if(!el) return; if(total===0){ el.style.width='0%'; return } const sum = tasks.reduce((acc,t)=>acc + (t.done?100:(t.progress||0)),0); const pct = Math.round(sum / total); el.style.width = pct + '%'; }
+
+    /* ---------- CRUD ---------- */
+    function addTask(data){ const t = Object.assign({id:uid(),title:'Untitled',subject:'',date:'',priority:'medium',est:0,notes:'',rem:0,done:false,progress:0,order: tasks.length}, data); tasks.push(t); save(); }
+    function updateTask(id, payload){ const t = tasks.find(x=>x.id===id); if(!t) return; Object.assign(t,payload); save(); }
+    function deleteTaskId(id){ tasks = tasks.filter(x=>x.id!==id); if(reminderTimers[id]){ clearTimeout(reminderTimers[id]); delete reminderTimers[id]; } save(); }
+    function toggleDone(id){ const t = tasks.find(x=>x.id===id); if(t) t.done = !t.done; save(); }
+
+    /* ---------- Details ---------- */
+    function openDetails(id){ editingId = id; const t = tasks.find(x=>x.id===id); if(!t) return; const box = $('#detailBox'); if(!box) return; box.innerHTML = `<div style="font-weight:700">${escapeHtml(t.title)}</div>
+        <div class="muted">${t.subject||'—'} • ${t.date||'no date'}</div>
+        <div style="margin-top:8px">Notes: ${escapeHtml(t.notes||'No notes')}</div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <button class="btn" data-action="toggle" data-id="${id}">${t.done? 'Mark undone':'Mark done'}</button>
+          <button class="btn" data-action="delete" data-id="${id}" style="color:#ef4444">Delete</button>
+        </div>`; }
+
+    /* ---------- Notifications ---------- */
+    function requestNotify(){ if(!('Notification' in window)){ alert('Notifications not supported.');return } Notification.requestPermission().then(p=>{ if(p==='granted') alert('Notifications enabled — keep tab open for reminders.'); }); }
+
+    function scheduleReminders(){ if(Notification.permission!=='granted') return; Object.values(reminderTimers).forEach(clearTimeout); reminderTimers = {}; const now = Date.now(); tasks.forEach(t=>{ if(!t.date || t.done) return; const taskTime = new Date(t.date).setHours(9,0,0,0); const delay = taskTime - now; if(delay>0){ reminderTimers[t.id] = setTimeout(()=>{ new Notification('Task Reminder', {body: t.title}); }, delay); } }); }
+
+    /* ---------- Import / Export ---------- */
+    function exportJSON(){ const data = JSON.stringify(tasks,null,2); const blob = new Blob([data],{type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='study_planner_export.json'; a.click(); URL.revokeObjectURL(url); }
+    function importJSON(file){ const reader = new FileReader(); reader.onload = e=>{ try{ const parsed = JSON.parse(e.target.result); if(Array.isArray(parsed)){ tasks = parsed; tasks.forEach((x,i)=>x.order=i); save(); alert('Imported tasks.'); } else alert('Invalid file.'); }catch(err){alert('Could not parse file.')} }; reader.readAsText(file); }
+
+    /* ---------- Feedback (new) ---------- */
+    const FB_KEY = 'study_planner_feedbacks_v1';
+    function loadFeedbacks(){ try{ const s = localStorage.getItem(FB_KEY); feedbacks = s? JSON.parse(s): []; }catch(e){ feedbacks = []; } }
+    function saveFeedbacks(){ localStorage.setItem(FB_KEY, JSON.stringify(feedbacks)); }
+    function renderFeedbacks(){ const list = $('#feedbackList'); if(!list) return; list.innerHTML = ''; feedbacks.slice().reverse().forEach(f=>{ const el = document.createElement('div'); el.className='feedback-item'; el.innerHTML = `${escapeHtml(f.text)}<div class="feedback-meta">${f.name? escapeHtml(f.name)+' • ': ''}${new Date(f.date).toLocaleString()}</div>`; list.appendChild(el); }); }
+    function submitFeedback(){ const txt = $('#feedbackText').value.trim(); if(!txt){ alert('Please write feedback before submitting.'); return; } const f = { id: uid(), text: txt, name: '', date: (new Date()).toISOString() }; feedbacks.push(f); saveFeedbacks(); renderFeedbacks(); $('#feedbackText').value=''; alert('Thank You For feedback'); }
+
+    /* ---------- Event Binding ---------- */
+    function bind(){ const qaAdd = $('#qa-add'); if(qaAdd) qaAdd.addEventListener('click', ()=>{ const title = $('#qa-title').value.trim(); if(!title){ alert('Add a title'); return } addTask({title,subject:'',date:$('#qa-date').value||'',priority:$('#qa-priority').value,est: Number($('#qa-est').value)||0}); $('#qa-title').value=''; $('#qa-date').value=''; $('#qa-est').value=''; });
+
+      $('#notifyPerm')?.addEventListener('click', requestNotify);
+      $('#exportBtn')?.addEventListener('click', exportJSON);
+      $('#importBtn')?.addEventListener('click', ()=>$('#fileInput').click());
+      $('#fileInput')?.addEventListener('change', e=>{ const f=e.target.files[0]; if(f) importJSON(f); e.target.value=null });
+
+      document.addEventListener('click', ev=>{
+        const btn = ev.target.closest('button'); if(!btn) return; const action = btn.dataset?.action; const id = btn.dataset?.id; if(!action) return; if(action==='toggle') toggleDone(id); if(action==='delete') { if(confirm('Delete this task?')) deleteTaskId(id); }
+      });
+
+      $('#submitFeedback')?.addEventListener('click', submitFeedback);
+    }
+
+    /* ---------- Init ---------- */
+    document.addEventListener('DOMContentLoaded', ()=>{ load(); loadFeedbacks(); bind(); render(); if(tasks.length===0){ addTask({title:'Read Signals & Systems chapter 3',subject:'Signals',date:isoDate(new Date()),priority:'high',est:2,notes:'Focus on convolution'}); addTask({title:'Practice Smith chart',subject:'Microwave',date:isoDate(new Date(Date.now()+24*3600*1000)),priority:'medium',est:1}); save(); } scheduleReminders(); });
+
+  })();
+  </script>
+</body>
+</html>
